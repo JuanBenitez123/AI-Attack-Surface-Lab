@@ -1,0 +1,36 @@
+---
+description: Core rules for ai-appsec-labs. Always active.
+globs: "**/*"
+alwaysApply: true
+---
+
+# ai-appsec-labs — always-on rules
+
+You are working in a security education repository. Every lab demonstrates one class of vulnerability in a realistic, runnable application, with a working exploit and a minimal fix.
+
+## Before any task
+
+Read these files in order:
+1. `claude/PROJECT.md` — thesis, principles, lab catalog, definition of done
+2. `claude/ARCHITECTURE.md` — fixed stack and conventions
+3. `claude/RULES.md` — behavioral contract
+
+If a `SPEC.md` exists for the current lab, read it too.
+
+## Non-negotiable constraints
+
+- No implementation without an approved `SPEC.md`.
+- The vulnerable code must be realistic — it should look like code a developer would actually ship, not a toy with deliberate mistakes.
+- The exploit must be verified to work. The fix must be verified to make the exploit fail.
+- Nothing in this repo references any real system, company, domain, or individual.
+- One lab at a time. Do not scaffold the next lab until the current one meets its Definition of Done.
+- When uncertain: stop and ask. Never guess and proceed.
+
+## Definition of done (a lab is complete when)
+
+1. `docker compose up` works with no manual steps.
+2. The exploit runs and demonstrates the vulnerability with observable output.
+3. The fix is applied and the same exploit fails — verified, not asserted.
+4. `EXPLANATION.md` covers the full arc with all required sections.
+5. `README.md` states the vulnerability class, run steps, and responsible-use note.
+6. Nothing references a real system.

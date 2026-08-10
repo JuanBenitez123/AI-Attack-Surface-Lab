@@ -1,0 +1,4 @@
+services:
+  internal-api:
+    volumes:
+      - ./patched/src/routes/training-logs.ts:/app/src/routes/training-logs.ts

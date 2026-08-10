@@ -13,7 +13,7 @@ These are not up for reconsideration per lab. If a lab genuinely cannot be built
 | Language | TypeScript 5 | |
 | HTTP framework | Express 4 | Most representative of AI-generated backends |
 | Database | PostgreSQL 16 | Only when the lab needs persistent state |
-| Frontend | React 18 + Vite | Only when the lab needs a UI; kept minimal |
+| Frontend | React 18 + Vite | Default — omitted only when the exploit cannot be performed through a browser UI. Thin but realistic; the surface the learner interacts with and attacks with real tools (DevTools, Burp). See "Frontend convention". |
 | Exploit scripts | Python 3.12 + `requests` (default) or `curl`/shell for network-layer labs | Varies per lab; documented in each SPEC.md |
 | Containers | Docker + Docker Compose v2 | One Compose stack per lab, no shared services |
 | Diagrams | Mermaid | Text in repo, renders on GitHub, no binary assets |
@@ -43,6 +43,11 @@ labs/<lab-name>/
 │   └── Dockerfile
 ├── patched/                # ONLY the files the fix changes — the diff as a folder
 │   └── src/…               # Mirrors app/src/ paths; one file per changed file
+├── web/                    # The frontend — thin but realistic React + Vite SPA (:3002)
+│   ├── src/
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.ts
 ├── exploit/                # Proof of concept
 │   ├── run.py              # Main exploit script (or run.sh for curl-based labs)
 │   └── README.md           # What the exploit does, expected output
@@ -102,11 +107,34 @@ services:
 ```
 
 **Port conventions:**
-- Main application: `3000`
+- Public application entry point (single app, or the gateway in a split stack): `3000`
+- Frontend (Vite dev server, mapped from Vite's default to a fixed lab port): `3002`
 - Database: `5432`
-- Any mock secondary service (e.g., a fake CDN, a mock update server): `3001`, `3002`, etc.
+- Additional services (internal API behind a gateway, mock CDN, mock update server): `3001`, `3003`, `3004`, …
 
-No lab uses ports below 3000 or above 3999.
+Ports are assigned **by role**, not by a fixed "the app is always 3000" rule — in a split stack `3000` is the gateway and the real data service may be `3001`. No lab uses ports below 3000 or above 3999. Every port a lab needs is published to the host so the learner's tools (browser, DevTools, Burp, `curl`) reach it without any special configuration.
+
+---
+
+## Frontend convention
+
+A web frontend is the default for every lab, because the repo's premise is that people learn by *interacting* — a lab you can only read an exploit script against teaches less than one you can operate, inspect, and attack with the tools of the craft. The frontend is thin but never fake.
+
+**When it is omitted.** The default is dropped only when the exploit genuinely cannot be performed through a browser UI — forcing a web SPA there would be decorative and would break the "never invent a synthetic request" rule below. Known cases in the catalog:
+
+- `host-header-proxy-bypass` — the exploit is a `curl` with a forged `Host` header; a browser cannot forge that header. Client surface: `curl`.
+- `insecure-ota-updates` — the client is a React Native app, not a SPA; a web page at `:3002` has nothing to say about the OTA mechanism. Client surface: the RN app + mock update server.
+- `security-misconfig` — a server-configuration problem demonstrated with `curl` and directory-enumeration tooling, not a UI.
+
+Each such lab states its client surface in its `SPEC.md`. Every other lab ships the web frontend.
+
+- **Thin but realistic.** Minimal React + Vite SPA in `web/`, served at `:3002`. Only the screens the lab needs (typically: log in, view the thing the bug exposes). No router library, state manager, or styling framework unless the lab genuinely needs it. It is the surface, not the deliverable — but it must look and behave like an app a developer would actually ship, or the lab reads as a toy.
+- **Interceptable by real tools.** The SPA makes ordinary HTTP requests that are fully visible in browser DevTools and interceptable in Burp Suite with no special setup — every port is published to the host. The learner attacks the running system with DevTools / Burp / `curl`, exactly as they would a real target. The frontend does not contain a custom "attack console" or lab-only shortcut endpoints; inventing a synthetic request the browser would never really make breaks the realism the moment someone opens Burp.
+- **Talks only to the lab's public surface.** In a split stack the SPA calls the gateway, never the internal service. If the frontend called the "internal" service directly, an inspector would see the fiction collapse.
+- **Token storage default:** bearer token in `localStorage` (what an assistant-generated SPA does by default, and what lets DevTools/Burp read it) — *unless the lab is specifically about session/cookie design* (e.g. `session-design-csrf`), where the storage choice is itself the subject and is specified in that lab's SPEC.
+- **`exploit/run.py` is still the canonical verification.** The frontend demonstrates the bug interactively; the exploit script proves it reproducibly and is what satisfies Definition-of-Done items 2 and 3. The UI never replaces it.
+
+The frontend runs from source via the Vite dev server (consistent with the source-from-`src/` requirement in "The fix delivery convention"), so no production build step is needed to run a lab.
 
 ---
 
@@ -187,7 +215,7 @@ The exploit script is documentation as much as code. Every step is commented. A 
 Everything above is fixed. These vary and are specified in each lab's `SPEC.md`:
 
 - Whether the lab needs a database.
-- Whether the lab needs a frontend.
+- Whether the default web frontend applies, or the client surface is different (mobile, CLI) — documented in the lab's SPEC.
 - Whether the exploit is Python or shell.
 - Secondary services (mock CDN, mock update server, mock proxy target).
 - Seed data shape and volume.

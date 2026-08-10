@@ -1,0 +1,21 @@
+{
+  "name": "idor-header-auth-internal-api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "express": "^4",
+    "jsonwebtoken": "^9",
+    "pg": "^8"
+  },
+  "devDependencies": {
+    "@types/express": "^4",
+    "@types/jsonwebtoken": "^9",
+    "@types/node": "^22",
+    "@types/pg": "^8",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}

@@ -45,7 +45,7 @@ Checklist derived from the Definition of Done in PROJECT.md §5, made specific t
 ### 7. Stack decisions for this lab
 Only what differs from `claude/ARCHITECTURE.md`:
 - Does this lab need a database? (yes/no — if yes, describe the seed data shape)
-- Does this lab need a frontend? (yes/no — if yes, describe what it does)
+- What does this lab's frontend do? (a web frontend is the default per ARCHITECTURE.md "Frontend convention" — describe the screens and what the learner interacts with, and the token-storage choice if the lab is about sessions. If the exploit cannot run through a browser, state the client surface instead — mobile app, `curl`/CLI — and why the web default does not apply.)
 - Exploit script language: Python or shell? Why?
 - Any packages beyond the base stack?
 

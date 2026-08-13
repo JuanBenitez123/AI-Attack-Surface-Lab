@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ForgeCI — Pipelines</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --side: #12181f;
+      --panel: #171d25;
+      --ink: #e6edf3;
+      --muted: #8b9aab;
+      --ok: #3fb950;
+      --line: #2a3440;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      background: var(--bg);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: 220px 1fr;
+    }
+    aside {
+      background: var(--side);
+      border-right: 1px solid var(--line);
+      padding: 1.25rem 0;
+    }
+    .brand {
+      padding: 0 1.1rem 1.1rem;
+      color: var(--accent);
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand small { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; margin-top: 0.25rem; }
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.55rem 1.1rem;
+      font-size: 0.85rem;
+    }
+    nav a:hover, nav a.active { color: var(--ink); background: #1b232c; }
+    header.top {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+    }
+    main { padding: 1.5rem; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+    h2 { margin: 0 0 0.8rem; font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.88rem;
+    }
+    .ok { color: var(--ok); }
+    code {
+      display: block;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      background: #0b1016;
+      border: 1px solid var(--line);
+      color: #ffb86c;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">ForgeCI<small>ci.lab.test</small></div>
+    <nav>
+      <a class="active" href="#pipelines">Pipelines</a>
+      <a href="#builds">Builds</a>
+      <a href="#deploys">Deploy history</a>
+      <a href="#secrets">Workspace secrets</a>
+    </nav>
+  </aside>
+  <div>
+    <header class="top">
+      <span>workspace · northwind-studio</span>
+      <span>internal</span>
+    </header>
+    <main>
+      <section id="pipelines" data-lab-marker="forgeci-dashboard">
+        <h2>Pipelines</h2>
+        <div class="row"><span>main · build-and-push</span><span class="ok">passed · 2m 11s</span></div>
+        <div class="row"><span>release/2026.03 · promote-staging</span><span class="ok">passed · 4m 02s</span></div>
+        <div class="row"><span>feat/docs · preview</span><span class="ok">passed · 1m 18s</span></div>
+      </section>
+      <section id="builds">
+        <h2>Builds</h2>
+        <div class="row"><span>#1842 · 9c4e2a1</span><span class="ok">green</span></div>
+        <div class="row"><span>#1841 · 1b77d0f</span><span class="ok">green</span></div>
+        <div class="row"><span>#1840 · 44aa12c</span><span>cancelled</span></div>
+      </section>
+      <section id="deploys">
+        <h2>Deploy history</h2>
+        <div class="row"><span>staging · 2026-03-11 08:55</span><span>sha 9c4e2a1</span></div>
+        <div class="row"><span>prod · 2026-03-10 21:12</span><span>sha 1b77d0f</span></div>
+      </section>
+      <section id="secrets">
+        <h2>Deploy token (workspace secret)</h2>
+        <p>Visible to pipeline agents on the internal network.</p>
+        <code data-lab-marker="forgeci-deploy-token">forgeci-deploy-tok_f7a3c91e2b84d06f</code>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

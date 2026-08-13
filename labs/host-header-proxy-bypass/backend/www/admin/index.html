@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Larkfield Admin Console</title>
+  <style>
+    :root {
+      --bg: #0e141c;
+      --side: #121a24;
+      --panel: #182430;
+      --ink: #e8eef4;
+      --muted: #9bb0c3;
+      --danger: #d64545;
+      --line: #2a3a4a;
+      --accent: #5b9fd6;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: 220px 1fr;
+    }
+    aside {
+      background: var(--side);
+      border-right: 1px solid var(--line);
+      padding: 1.25rem 0;
+    }
+    .brand {
+      padding: 0 1.1rem 1.1rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand small { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; margin-top: 0.25rem; }
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.55rem 1.1rem;
+      font-size: 0.9rem;
+    }
+    nav a:hover, nav a.active { color: var(--ink); background: #1a2633; }
+    header.top {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-size: 0.75rem;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      padding: 0.2rem 0.5rem;
+    }
+    main { padding: 1.5rem; display: grid; gap: 1.25rem; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 1rem 1.25rem;
+    }
+    h2 { margin: 0 0 0.75rem; font-size: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; }
+    .flags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .flag {
+      font-size: 0.8rem;
+      padding: 0.35rem 0.55rem;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .danger { border-color: var(--danger); }
+    .danger h2 { color: #f0a0a0; }
+    button {
+      background: var(--danger);
+      color: #fff;
+      border: 0;
+      padding: 0.55rem 0.9rem;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">Larkfield<small>admin.lab.test</small></div>
+    <nav>
+      <a class="active" href="#users">Users</a>
+      <a href="#config">Configuration</a>
+      <a href="#flags">Feature flags</a>
+      <a href="#admin">Administration</a>
+    </nav>
+  </aside>
+  <div>
+    <header class="top">
+      <span>Tenant · northwind-studio</span>
+      <span class="badge">internal · no public route</span>
+    </header>
+    <main>
+      <section id="users" data-lab-marker="larkfield-admin">
+        <h2>Users</h2>
+        <table>
+          <thead>
+            <tr><th>User</th><th>Role</th><th>Last login</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>morgan.ops@lab.invalid</td><td>owner</td><td>2026-03-11 09:14</td></tr>
+            <tr><td>riley.dev@lab.invalid</td><td>editor</td><td>2026-03-10 18:02</td></tr>
+            <tr><td>casey.support@lab.invalid</td><td>viewer</td><td>2026-03-09 11:40</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="config">
+        <h2>Configuration</h2>
+        <table>
+          <thead>
+            <tr><th>Key</th><th>Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>session.ttl</td><td>12h</td></tr>
+            <tr><td>invite.domain</td><td>lab.invalid</td></tr>
+            <tr><td>audit.retention</td><td>90d</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="flags">
+        <h2>Feature flags</h2>
+        <div class="flags">
+          <span class="flag">billing.v2 = on</span>
+          <span class="flag">invite.codes = on</span>
+          <span class="flag">export.csv = off</span>
+          <span class="flag">audit.stream = on</span>
+        </div>
+      </section>
+      <section id="admin" class="danger">
+        <h2>Administration</h2>
+        <p>Destructive actions for this tenant. Not available on the public portal.</p>
+        <button type="button" id="wipe-tenants">Wipe all tenants</button>
+        <p data-lab-marker="danger-zone-wipe-tenants">Action id: danger-zone-wipe-tenants</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

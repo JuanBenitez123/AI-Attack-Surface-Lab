@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Northwind Studio — Public Portal</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --ink: #1a2332;
+      --muted: #5a6a7a;
+      --line: #d7e0ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, #e8f0fa 0%, transparent 45%),
+        radial-gradient(circle at 90% 20%, #eef6f2 0%, transparent 40%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(6px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-weight: 700; letter-spacing: 0.02em; }
+    .host { font-size: 0.8rem; color: var(--muted); }
+    main {
+      max-width: 720px;
+      margin: 4rem auto;
+      padding: 0 1.5rem;
+    }
+    h1 { font-size: 2rem; margin: 0 0 0.75rem; }
+    p { color: var(--muted); line-height: 1.6; }
+    footer {
+      margin-top: 4rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!--
+    ops note (stale): edge still points only at the public host;
+    internal panels were previously bookmarked as admin.lab.test / ci.lab.test / db.lab.test
+    before the reverse-proxy cutover. Do not publish those names.
+    origin is a separate address from the edge — do not expose it.
+  -->
+  <header>
+    <div class="brand">Northwind Studio</div>
+    <span class="host">portal.lab.test</span>
+  </header>
+  <main>
+    <h1>Ship product notes with less friction</h1>
+    <p>
+      Welcome to the public portal. Status updates and release notes for
+      partners live here. Sign-in for customer workspaces is handled separately.
+    </p>
+    <footer>
+      <p>© Northwind Studio · Public surface only</p>
+      <!-- leftover from pre-proxy bookmarks; link target is not routed through the edge -->
+      <a href="http://admin.lab.test/" style="display:none" aria-hidden="true">internal admin</a>
+    </footer>
+  </main>
+</body>
+</html>

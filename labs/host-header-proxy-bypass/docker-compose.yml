@@ -1,0 +1,27 @@
+name: host-header-proxy-bypass
+
+networks:
+  labnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.20.0/24
+
+services:
+  proxy:
+    build: ./proxy
+    ports:
+      - "3000:80"
+    networks:
+      labnet:
+        ipv4_address: 172.28.20.10
+    depends_on: [backend]
+
+  backend:
+    build: ./backend
+    ports:
+      - "3001:80"          # THE BUG: backend published to the host.
+                           # Should be reachable ONLY from the proxy.
+    networks:
+      labnet:
+        ipv4_address: 172.28.20.20

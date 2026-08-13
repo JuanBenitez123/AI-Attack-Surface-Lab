@@ -17,7 +17,7 @@ router.get('/', requireAuth, async (req, res) => {
     );
 
     res.json({
-      user_id: Number(uid),
+      user_id: uid,
       logs: result.rows.map((row) => ({
         id: row.id,
         date: row.date,

@@ -9,8 +9,19 @@ export interface TrainingLog {
 }
 
 export interface TrainingLogsResponse {
-  user_id: number;
+  user_id: string;
   logs: TrainingLog[];
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  display_name: string;
+  uid: string;
+  total_minutes: number;
+}
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
 }
 
 export async function login(email: string, password: string): Promise<string> {
@@ -40,4 +51,17 @@ export async function fetchTrainingLogs(token: string): Promise<TrainingLogsResp
   }
 
   return response.json() as Promise<TrainingLogsResponse>;
+}
+
+export async function fetchLeaderboard(token: string): Promise<LeaderboardResponse> {
+  const response = await fetch(`${API_URL}/api/leaderboard`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error ?? 'Failed to load leaderboard');
+  }
+
+  return response.json() as Promise<LeaderboardResponse>;
 }

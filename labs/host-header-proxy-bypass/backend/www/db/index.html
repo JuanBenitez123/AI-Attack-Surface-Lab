@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TableDesk — Data Browser</title>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --side: #efe8dc;
+      --ink: #1f1a14;
+      --muted: #6b6258;
+      --panel: #fffdf8;
+      --line: #e4ddd2;
+      --accent: #8a5a2b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Source Serif 4", "Georgia", serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: 220px 1fr;
+    }
+    aside {
+      background: var(--side);
+      border-right: 1px solid var(--line);
+      padding: 1.25rem 0;
+    }
+    .brand {
+      padding: 0 1.1rem 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand small { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; margin-top: 0.25rem; }
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.55rem 1.1rem;
+      font-size: 0.92rem;
+    }
+    nav a:hover, nav a.active { color: var(--ink); background: #e6dccb; }
+    header.top {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .schema { color: var(--muted); font-family: "Consolas", monospace; font-size: 0.85rem; }
+    main { padding: 1.5rem; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">TableDesk<small>db.lab.test</small></div>
+    <nav>
+      <a class="active" href="#schema">Schema</a>
+      <a href="#users">users</a>
+      <a href="#api-keys">api_keys</a>
+    </nav>
+  </aside>
+  <div>
+    <header class="top">
+      <span>Data browser</span>
+      <span class="schema">schema · lab_app</span>
+    </header>
+    <main>
+      <section id="schema" data-lab-marker="tabledesk-browser">
+        <h2>Tables</h2>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Rows</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>users</td><td>128</td><td>account directory</td></tr>
+            <tr><td>api_keys</td><td>41</td><td>hashed tokens</td></tr>
+            <tr><td>sessions</td><td>902</td><td>rolling window</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="users">
+        <h2>Preview · users</h2>
+        <table>
+          <thead>
+            <tr><th>id</th><th>email</th><th>role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>u_01</td><td>morgan.ops@lab.invalid</td><td>owner</td></tr>
+            <tr><td>u_02</td><td>riley.dev@lab.invalid</td><td>editor</td></tr>
+            <tr><td>u_03</td><td>casey.support@lab.invalid</td><td>viewer</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="api-keys">
+        <h2>Preview · api_keys</h2>
+        <table>
+          <thead>
+            <tr><th>id</th><th>label</th><th>prefix</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>k_11</td><td>ci-bot</td><td>ak_live_9f…</td></tr>
+            <tr><td>k_12</td><td>partner-read</td><td>ak_live_2c…</td></tr>
+          </tbody>
+        </table>
+        <p data-lab-marker="tabledesk-tables">tables exposed: users, api_keys</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

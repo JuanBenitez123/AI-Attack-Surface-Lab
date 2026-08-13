@@ -24,5 +24,13 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Local authoring / IDE — not part of the published repo
+.cursor/
+claude/
+
 # Local tooling artifacts
 .playwright-mcp/
+
+# Local lab-authoring artifacts — personal scaffolding, not part of any lab's deliverable
+labs/*/SPEC.md
+labs/*/PLAN.md

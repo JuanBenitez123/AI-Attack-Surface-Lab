@@ -10,16 +10,22 @@ sequenceDiagram
     Learner->>WebUI: Log in
     WebUI->>Gateway: POST /auth/login
     Gateway->>DB: Verify credentials
-    Gateway-->>WebUI: JWT stored in localStorage
+    Gateway-->>WebUI: HS256 JWT (uid claim) in localStorage
     WebUI->>Gateway: GET /api/training-logs (Bearer)
     Gateway->>Gateway: Strip client Uid, set Uid from token
     Gateway->>InternalAPI: Forward Authorization + Uid
     InternalAPI->>DB: SELECT by Uid header
     InternalAPI-->>WebUI: Caller's own logs
 
-    Note over Learner,DB: Attack path
-    Learner->>WebUI: Log in as user 1002
-    Learner->>Tools: Copy bearer token from DevTools or Burp
-    Tools->>InternalAPI: GET /api/training-logs Bearer + Uid 1001
-    InternalAPI->>DB: SELECT user_id = 1001
-    InternalAPI-->>Tools: Victim logs including post-op knee rehab
+    Note over Learner,DB: Legitimate discovery
+    Learner->>WebUI: Open weekly leaderboard
+    WebUI->>Gateway: GET /api/leaderboard (Bearer)
+    Gateway->>InternalAPI: Forward Authorization + Uid
+    InternalAPI->>DB: Aggregate minutes (last 7 days)
+    InternalAPI-->>WebUI: entries with other athletes' uid
+
+    Note over Learner,DB: Attack path (JWT unmodified)
+    Learner->>Tools: Copy own Bearer token; copy victim uid from leaderboard
+    Tools->>InternalAPI: GET /api/training-logs Bearer + forged Uid
+    InternalAPI->>DB: SELECT by forged Uid
+    InternalAPI-->>Tools: Victim private logs (e.g. post-op knee rehab)

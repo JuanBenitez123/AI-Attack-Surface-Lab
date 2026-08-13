@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph host["Host machine"]
+    client["browser / curl<br/>portal.lab.test"]
+    attacker["browser / curl<br/>admin.lab.test"]
+    resolve["/etc/hosts or DNS<br/>name → IP  —  not Host"]
+  end
+
+  subgraph labnet["labnet 172.28.20.0/24 — trust boundary: only the proxy should cross"]
+    proxy["proxy nginx<br/>172.28.20.10 :80<br/>published host :3000"]
+    backend["backend Apache<br/>172.28.20.20 :80<br/>vhosts: portal / admin / ci / db"]
+    proxy -->|"LEGITIMATE<br/>Host pinned → portal.lab.test"| backend
+  end
+
+  client --> resolve
+  resolve -->|"1 · name points at proxy"| proxy
+  attacker -.->|"2 · BYPASS VULN only<br/>name pointed at origin<br/>Host: admin.lab.test"| published["host :3001<br/>window onto 172.28.20.20"]
+  published -.-> backend
+
+  patched["PATCHED: no host :3001<br/>proxy still reaches 172.28.20.20<br/>host → connection refused"]
+  published -.- patched
+
+  classDef ok fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+  classDef bad fill:#ffebee,stroke:#c62828,color:#b71c1c
+  classDef edge fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+  classDef note fill:#fff8e1,stroke:#f9a825,color:#5d4037
+
+  class proxy,client,resolve ok
+  class attacker,published bad
+  class backend edge
+  class patched note

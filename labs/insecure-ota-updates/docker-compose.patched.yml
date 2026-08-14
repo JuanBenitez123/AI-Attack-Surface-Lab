@@ -1,0 +1,7 @@
+services:
+  app:
+    # The fix is one file: overlay the publisher-authenticating apply path over
+    # the vulnerable one. Everything else (origin, manifests, signatures, the OTA
+    # feature, the sandbox, the device screen) is unchanged.
+    volumes:
+      - ./patched/src/ota/apply.ts:/app/src/ota/apply.ts

@@ -1,0 +1,4 @@
+# The OTA bundle bytes are hashed and signed at authoring time. If git ever
+# rewrote their line endings on checkout, every signature would break. Pin them.
+origin/releases/bundles/*.js text eol=lf
+app/src/factory/*.js text eol=lf

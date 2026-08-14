@@ -1,0 +1,7 @@
+# Defense in depth: no developer PRIVATE key material may ever land in this lab.
+# The deliverable ships only the public key (in app/src/config.ts), the manifest
+# signatures, and the bundles. (This is belt-and-suspenders — the authoring signer
+# generates the keypair in memory and never writes the private key at all.)
+*private*.pem
+*.p8
+dev-signing/

@@ -1,0 +1,33 @@
+flowchart TB
+  subgraph client["Mobile client :3000 — trust boundary: the publisher is decided HERE"]
+    key["Pinned developer public key (embedded, never fetched)"]
+    verify["Signature verification"]
+    fresh["Monotonic version check (freshness)"]
+    exec["Execute bundle in OTA runtime"]
+    key --> verify
+    verify -->|"valid"| fresh
+    fresh -->|"strictly newer"| exec
+  end
+
+  subgraph delivery["Untrusted delivery path"]
+    origin["Update origin :3001 (manifest + bundles)"]
+    attacker["Attacker with origin write access (SIMULATED precondition)"]
+    attacker -->|"modified bundle + matching untrusted hash"| origin
+  end
+
+  dev["Developer private key (authoring machine only — never in the lab)"] -->|"LEGITIMATE: sign v11"| origin
+  origin -->|"signed bundle + manifest"| verify
+
+  origin -.->|"VULNERABLE client: hash matches untrusted manifest,<br/>no publisher check"| skip["No signature verification"]
+  skip --> execBad["Execute attacker bundle → OTA UPDATE COMPROMISED"]
+
+  verify -.->|"PATCHED: bad/absent signature"| stop["Refused: invalid-signature"]
+  fresh -.->|"PATCHED: signed but not newer (replayed v10)"| rollbackStop["Refused: rollback"]
+
+  classDef ok fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+  classDef bad fill:#ffebee,stroke:#c62828,color:#b71c1c
+  classDef edge fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+
+  class verify,key,exec,fresh,dev,stop,rollbackStop ok
+  class attacker,skip,execBad bad
+  class origin edge

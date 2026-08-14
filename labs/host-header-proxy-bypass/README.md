@@ -38,11 +38,20 @@ docker compose up -d --build
 
 Public hostname: **`portal.lab.test`** (fictional). From the host the proxy is published at **http://localhost:3000**.
 
-Optional, so a browser uses the public name (this is name resolution, not the bug):
+**Optional — map the public hostname locally.** The exploit and verification script use `curl`/`requests` and do not need this. A browser, however, must resolve `portal.lab.test` to your machine before it can open the public URL by name. That is **name resolution** (which IP you connect to), not the vulnerability — the bug lives in HTTP routing after the connection is open.
+
+Add one line to your system's hosts file:
 
 ```
 127.0.0.1 portal.lab.test
 ```
+
+| OS | Hosts file path | How to edit |
+|----|-----------------|-------------|
+| **Windows** | `C:\Windows\System32\drivers\etc\hosts` | Open Notepad **as Administrator** → File → Open → paste the path above → append the line → save. Or in an elevated PowerShell: `Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "127.0.0.1 portal.lab.test"` |
+| **macOS / Linux** | `/etc/hosts` | `sudo nano /etc/hosts` (or your editor of choice), append the line, save. |
+
+Remove the line when you are done with the lab if you do not want the name to keep resolving locally.
 
 Then open **http://portal.lab.test:3000/**. The published port is a lab constraint (services are not bound on host :80).
 

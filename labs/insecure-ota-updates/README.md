@@ -30,15 +30,15 @@ Open **http://localhost:3000**. You should see the Ridge Ledger device screen wi
 
 ## Investigate (don't skip this)
 
-Work like you would against a real app — browser, `curl`, and reading the client's apply path in `app/` (the source is part of the lab). The origin at `:3001` is published so you can inspect it the way you'd inspect a CDN with tooling.
+Work like you would against a closed-source app — browser, `curl`, probing unknown ports and paths. You do **not** need the repo to find the bug; treat `app/` as confirmation after the fact. The origin at `:3001` is published so you can reach it from the host the way you'd reach a CDN after recon.
 
-1. **The update origin.** The client checks `:3001` for updates. Fetch `GET http://localhost:3001/manifest`. What does the client learn from it, and where does the bundle live?
-2. **The bundle.** Fetch the `bundleUrl` (e.g. `GET http://localhost:3001/bundles/11.js`). Is this data, or is it code? What happens to it when the client "applies" an update?
-3. **The apply decision.** Read `app/src/ota/apply.ts`. Before the client **executes** a downloaded bundle, what exactly does it check? What does it *not* check? Where does the value it trusts come from?
-4. **The manifest's own fields.** The manifest carries both a `hash` and a `signature`. Which one does the client act on? Who produced each, and from where?
-5. **Hypothesis.** If the client executes a bundle whenever the bytes match a digest that arrives in the same manifest as the bundle, what would it take to make it execute *your* bundle? (The `origin/releases/` files are host-writable — that is the lab's **simulated delivery-path precondition**, standing in for an already-compromised update host. It is not the bug; the client's missing check is.)
+1. **The device only.** Open `:3000`. The UI already shows an OTA update (`update 11`). Click **Check for updates** with DevTools → Network open. What request does the *browser* send? Does it talk to `:3001` at all?
+2. **Find another service.** Updates had to come from somewhere. Probe ports near `:3000` (or scan the host). When you find a second HTTP listener, enumerate paths — `/manifest`, `/releases`, common guesses — until JSON appears.
+3. **Read the manifest.** What fields does it carry? Follow `bundleUrl`. Is the response data or executable code?
+4. **Black-box the client's checks.** If you can change files on the update host (the lab's simulated precondition — you already "own" the delivery path), tamper the bundle without changing the manifest, trigger an update, and read `lastRejectReason`. Then try a matching hash with a nonsense `signature`. What did the client enforce?
+5. **Hypothesis.** Which property is missing — integrity of bytes, authenticity of the publisher, or both? The writable origin tree is the precondition, not the lesson.
 
-Form the requests yourself. The automated script below mirrors the same discovery → substitution path for reproducible verification; it is not a substitute for walking the investigation once.
+Form the experiment yourself. The automated script mirrors the substitution for verification; it is not a substitute for the recon once.
 
 ## Automated verification
 
@@ -76,4 +76,4 @@ Expected: `[PATCHED] signed rollback rejected` — a *legitimately signed but ol
 
 ## Learn more
 
-See [EXPLANATION.md](EXPLANATION.md) for the full architecture → attack → fix arc — including why the hash is untrusted, why TLS is not code signing, why the origin write is a simulated precondition, and how the fix separates integrity, authenticity, and freshness.
+See [EXPLANATION.md](EXPLANATION.md) for the full architecture → attack → fix arc. **The attack** is written from an attacker's seat: no source code, no Compose file — only what you learn from the device UI, DevTools, port probing, enumerating `:3001`, black-box experiments on the origin, and (given write access to the update host) substituting a bundle. Source maps to that path only after the fact.

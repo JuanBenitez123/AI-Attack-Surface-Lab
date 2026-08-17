@@ -130,9 +130,23 @@ function renderDeviceScreen(): string {
     <div class="footer">Ridge Ledger &middot; update ${s.appliedVersion}</div>
   </main>
   <script>
+    const renderedBanner = ${JSON.stringify(s.banner)};
+    const renderedVersion = ${s.appliedVersion};
+
     document.getElementById('check').addEventListener('click', async () => {
-      await fetch('/device/check-update', { method: 'POST' });
-      window.location.reload();
+      const btn = document.getElementById('check');
+      btn.disabled = true;
+      try {
+        const resp = await fetch('/device/check-update', { method: 'POST' });
+        const data = await resp.json();
+        const uiChanged =
+          data.banner !== renderedBanner || data.appliedVersion !== renderedVersion;
+        if (uiChanged) {
+          window.location.reload();
+        }
+      } finally {
+        btn.disabled = false;
+      }
     });
   </script>
 </body>
@@ -158,7 +172,8 @@ router.post('/device/check-update', async (_req, res) => {
   } catch {
     // Network / origin failure: keep the previously applied bundle in force.
   }
-  res.json(state.getState());
+  res.set('Cache-Control', 'no-store');
+  res.type('application/json').json(state.getState());
 });
 
 export default router;

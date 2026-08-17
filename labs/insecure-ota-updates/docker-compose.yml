@@ -5,14 +5,12 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3001
-      RELEASES_DIR: /app/releases
+      RELEASES_DIR: /data/releases
+      RELEASES_SEED_DIR: /app/releases-seed
     ports:
       - "3001:3001"
-    # Simulated precondition: the hosted release files are writable from the host
-    # (an already-compromised delivery path). This is a lab fixture, NOT a bug the
-    # lab teaches and NOT what the patch changes.
     volumes:
-      - ./origin/releases:/app/releases
+      - origin-releases:/data/releases
     healthcheck:
       test:
         - "CMD-SHELL"
@@ -33,3 +31,6 @@ services:
     depends_on:
       origin:
         condition: service_healthy
+
+volumes:
+  origin-releases:

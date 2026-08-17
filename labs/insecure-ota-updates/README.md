@@ -2,7 +2,7 @@
 
 **Vulnerability class:** Software and data integrity failure — OTA JavaScript updates accepted and executed without verifying a developer signature (A08:2021). A secondary learning point is rollback: even a validly signed update must be refused if it is not newer than what is already applied.
 
-**Ridge Ledger** is a fictional trail-journal app that updates Over-The-Air: the running app can download a new JavaScript bundle and apply it **inside its OTA runtime** — executing it as the new UI, with no new app-store binary. This lab simulates a small **Expo-like** updates pipeline and a local update origin (it is **not** Expo, not an app store, and not a real CDN). The client ships with a factory bundle (v10) and, on launch, applies the hosted legitimate release (v11) — so the app already works before you attack it. The bug is in the **client's apply decision**: it trusts a SHA-256 hash that travels in the same manifest as the download, and never checks who published the code. Note that **write access to the update origin is a simulated precondition** in this lab (it stands in for an already-compromised delivery path) — it is **not** an additional vulnerability you are meant to find or fix.
+**Ridge Ledger** is a fictional trail-journal app that updates Over-The-Air: the running app can download a new JavaScript bundle and apply it **inside its OTA runtime** — executing it as the new UI, with no new app-store binary. This lab simulates a small **Expo-like** updates pipeline and a local update origin (it is **not** Expo, not an app store, and not a real CDN). The client ships with a factory bundle (v10) and, on launch, applies the hosted legitimate release (v11) — so the app already works before you attack it. The bug is in the **client's apply decision**: it trusts a SHA-256 hash that travels in the same manifest as the download, and never checks who published the code. Note that **write access to the update origin is a simulated precondition** in this lab (misconfigured staging publish routes on `:3001` — standing in for stolen deploy credentials) — it is **not** an additional vulnerability you are meant to find or fix.
 
 ## Responsible use
 
@@ -10,7 +10,7 @@ This lab is for **learning on systems you own or are explicitly authorized to te
 
 ## Provenance
 
-This is a didactic construction. Ridge Ledger is fictional; the pipeline is a teaching stand-in that reproduces the trust chain `manifest → bundle → verify → execute`. It does **not** reconstruct or evaluate any real vendor's OTA service, protocol, or CDN, and it makes no claim about the security of Expo or any other product. The origin compromise is **simulated** through a host-writable release directory, not a real intrusion and not a bug the lab teaches.
+This is a didactic construction. Ridge Ledger is fictional; the pipeline is a teaching stand-in that reproduces the trust chain `manifest → bundle → verify → execute`. It does **not** reconstruct or evaluate any real vendor's OTA service, protocol, or CDN, and it makes no claim about the security of Expo or any other product. The origin compromise is **simulated** through unauthenticated staging HTTP routes on the update origin (`POST /publish`, `PUT /bundles/...`), not a real intrusion and not a bug the lab teaches.
 
 ## Prerequisites
 
@@ -35,8 +35,8 @@ Work like you would against a closed-source app — browser, `curl`, probing unk
 1. **The device only.** Open `:3000`. The UI already shows an OTA update (`update 11`). Click **Check for updates** with DevTools → Network open. What request does the *browser* send? Does it talk to `:3001` at all?
 2. **Find another service.** Updates had to come from somewhere. Probe ports near `:3000` (or scan the host). When you find a second HTTP listener, enumerate paths — `/manifest`, `/releases`, common guesses — until JSON appears.
 3. **Read the manifest.** What fields does it carry? Follow `bundleUrl`. Is the response data or executable code?
-4. **Black-box the client's checks.** If you can change files on the update host (the lab's simulated precondition — you already "own" the delivery path), tamper the bundle without changing the manifest, trigger an update, and read `lastRejectReason`. Then try a matching hash with a nonsense `signature`. What did the client enforce?
-5. **Hypothesis.** Which property is missing — integrity of bytes, authenticity of the publisher, or both? The writable origin tree is the precondition, not the lesson.
+4. **Black-box the client's checks.** If you can publish to the update host (the lab's simulated precondition — staging routes on `:3001` you discover by probing), tamper the bundle without changing the manifest, trigger an update, and read `lastRejectReason`. Then try `POST /publish` with a matching hash and a nonsense `signature`. What did the client enforce?
+5. **Hypothesis.** Which property is missing — integrity of bytes, authenticity of the publisher, or both? Staging write access is the precondition, not the lesson.
 
 Form the experiment yourself. The automated script mirrors the substitution for verification; it is not a substitute for the recon once.
 
@@ -76,4 +76,4 @@ Expected: `[PATCHED] signed rollback rejected` — a *legitimately signed but ol
 
 ## Learn more
 
-See [EXPLANATION.md](EXPLANATION.md) for the full architecture → attack → fix arc. **The attack** is written from an attacker's seat: no source code, no Compose file — only what you learn from the device UI, DevTools, port probing, enumerating `:3001`, black-box experiments on the origin, and (given write access to the update host) substituting a bundle. Source maps to that path only after the fact.
+See [EXPLANATION.md](EXPLANATION.md) for the full architecture → attack → fix arc. **The attack** is written from an attacker's seat: no source code, no Compose file — only what you learn from the device UI, DevTools, port probing, enumerating `:3001`, black-box experiments over HTTP, and (given staging access) publishing a malicious bundle.

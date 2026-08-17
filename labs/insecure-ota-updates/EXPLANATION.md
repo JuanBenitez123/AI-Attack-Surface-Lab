@@ -6,7 +6,7 @@
 
 The update origin publishes a `manifest` and the bundle bytes. The manifest carries `version`, an origin-relative `bundleUrl`, a `hash` (SHA-256 of the bundle bytes), an Ed25519 `signature`, and `createdAt`. The legitimate v11 release is served already signed; the historical v10 artifact stays hosted too. After `docker compose up`, opening `http://localhost:3000` already shows the v11 banner **Trail weather: fair** — OTA has already happened, so you can watch the mechanism work before attacking it.
 
-The **trust boundary is the client**. The origin is untrusted infrastructure: even if it spoke TLS, TLS authenticates *the server you connected to*, not *the developer who wrote the bundle*. Only one principal is authorized to publish code — the holder of the developer **private key** — and the only place that fact can be checked is the client, using the developer **public key** pinned inside it (`app/src/config.ts`). That private key lives only on the author's machine and is never part of this lab. One more thing this lab **simulates rather than teaches**: the origin's hosted files are writable from the host (a compose bind-mount). That stands in for an *already-compromised delivery path* (a stolen origin credential, a malicious mirror). It is a **precondition**, not a second vulnerability, and it is **not** what the fix changes.
+The **trust boundary is the client**. The origin is untrusted infrastructure: even if it spoke TLS, TLS authenticates *the server you connected to*, not *the developer who wrote the bundle*. Only one principal is authorized to publish code — the holder of the developer **private key** — and the only place that fact can be checked is the client, using the developer **public key** pinned inside it (`app/src/config.ts`). That private key lives only on the author's machine and is never part of this lab. One more thing this lab **simulates rather than teaches**: the update origin also exposes **misconfigured staging publish routes** (`POST /publish`, `PUT /bundles/...`) without authentication — standing in for stolen deploy credentials or an internal publish API left open after compromise. That access is a **precondition**, not the client bug, and it is **not** what the fix changes. The attacker reaches the origin only over HTTP; they never edit files in this git repository.
 
 Three properties stay distinct throughout — do not collapse them: **hash = integrity of bytes** (the file matches a digest), **signature = authenticity of the publisher** (the developer key attested that digest and version), **monotonic version = freshness** (it is newer than what we already trust). See `diagram.mmd`.
 
@@ -14,7 +14,7 @@ Three properties stay distinct throughout — do not collapse them: **hash = int
 
 Integrity answers *are these the bytes the digest names?* Authenticity answers *did the developer authorize these bytes?* The vulnerable client does the first and skips the second.
 
-What follows is the attack from an **attacker's point of view**. You do **not** have this repository, `docker-compose.yml`, or `app/src/*.ts`. You only have what you can observe on the network and on services you can reach — the same tools you'd use against a real OTA client you don't control: a browser, `curl`, port probing, reading JSON responses, and (once you have it) write access to the update host. Commands assume the vulnerable stack is running and you can reach `localhost`. On Windows PowerShell, if `curl` is an alias for `Invoke-WebRequest`, use `curl.exe`.
+What follows is the attack from an **attacker's point of view**. You do **not** have this repository, `docker-compose.yml`, or `app/src/*.ts`. You only have what you can observe on the network and on services you can reach — the same tools you'd use against a real OTA client you don't control: a browser, `curl`, port probing, and reading JSON responses. The lab grants the ability to publish to the update origin (`POST /publish`) as an **explicit precondition** so you can focus on the client — not so you can discover how to compromise a deployment pipeline. Commands assume the vulnerable stack is running and you can reach `localhost`. On Windows PowerShell, if `curl` is an alias for `Invoke-WebRequest`, use `curl.exe`.
 
 After the exploit works, reading the lab source confirms the mechanism; that confirmation step is at the end, not at the start.
 
@@ -101,66 +101,73 @@ That body is JavaScript, not configuration — a call to `apply({ banner: 'Trail
 
 `GET /releases` lists other hosted versions (including v10). You will use that later for rollback; you found it by enumeration, not because a README told you.
 
-Try to publish through HTTP — you should not find a write API:
+Probe write methods so the lab can stand in for a compromised delivery path without you having to steal real credentials first:
 
 ```bash
-curl.exe -X PUT http://localhost:3001/manifest
-curl.exe -X POST http://localhost:3001/publish
+curl.exe -i -X POST http://localhost:3001/publish -H "Content-Type: application/json" -d "{}"
+curl.exe -i -X PUT http://localhost:3001/bundles/11.js -H "Content-Type: application/javascript" --data "probe"
 ```
 
-Both fail (`404` or method not allowed). The origin is **GET-only**. That matters: the vulnerability is not "anyone can POST a malicious update." The client bug is separate from origin authentication.
+`POST /publish` answers **`400`** with `"bundle required"` / `"signature required"` — the route exists. `PUT /bundles/11.js` answers **`204`** and overwrites hosted bundle bytes without touching the manifest.
+
+The write endpoint is **deliberately a simulation of an attacker-controlled update origin**, not the vulnerability being taught. In a real deployment, this position could come from stolen CI credentials, compromised deployment infrastructure, an exposed object-storage write key, or an internal publishing API reachable after another compromise. The lab exposes `POST /publish` without authentication **solely to remove that unrelated prerequisite from the exercise**. Do not read "can publish" as the finding. **The finding begins after the attacker can publish:** the client accepts attacker-authored executable code because it verifies integrity without verifying publisher authenticity.
 
 ### Phase 3 — Black-box: what does the client actually check?
 
-You still do not know whether the client verifies the **signature**, the **hash**, both, or neither. Infer it by **changing the origin and watching the device** — the same method you'd use on a closed-source app once you can touch the delivery path.
+At this point, the attacker **already controls what the update origin serves**. That is an **explicit lab precondition**. The question is no longer "can the attacker publish?" but **"what does the client do when the attacker publishes?"**
 
-**Simulated precondition (not a second bug):** in this lab, write access to the update host is standing in for work you already did elsewhere — shell on the updates server, stolen object-storage credentials, a compromised CI publish step. The lab represents that by letting you edit files on disk; a real attacker would explore the compromised server's filesystem (`find`, `ls` under `/var`, `/app`, the bucket console) until they locate manifests and bundles. They would **not** read `docker-compose.yml`. Here, the writable tree is under `origin/releases/` on the machine running Docker; on the compromised server you'd discover an equivalent layout by exploration, often hinted by paths in the manifest (`/bundles/11.js` → look for a `bundles/` directory).
+You still do not know whether the client verifies the **signature**, the **hash**, both, or neither. Infer it by changing what the origin serves and watching the device — over HTTP only, the way you would against a closed-source app once you control the update host.
 
-First experiment — **tamper the bundle, leave the manifest alone**. Change one character in the hosted `bundles/11.js` (or replace it with garbage). Trigger an update:
+```
+Attacker obtains write capability
+          │
+          ▼
+Can replace/publish OTA artifact
+          │
+          ▼
+        CLIENT
+          │
+          ├── hash matches? ── YES
+          │
+          ├── signature valid? ── NOT CHECKED
+          │
+          ▼
+      EXECUTE CODE
+```
+
+First experiment — **overwrite the bundle bytes, leave the manifest alone**. You discovered `PUT /bundles/11.js` in Phase 2. Replace the file with garbage while `/manifest` still advertises the old hash:
 
 ```bash
+curl.exe -X PUT http://localhost:3001/bundles/11.js -H "Content-Type: application/javascript" --data "not-a-real-bundle"
 curl.exe -X POST http://localhost:3000/device/check-update
 ```
 
 The phone stays on **Trail weather: fair**. The JSON reports `"lastRejectReason": "hash-mismatch"`. **Conclusion:** the client recomputes SHA-256 over downloaded bytes and compares them to `manifest.hash`. **Hash = integrity of bytes.**
 
-Second experiment — **restore the legitimate bundle**, then publish a **new** release with a matching hash but a **garbage signature**. Create attacker JavaScript (version 99 so you don't fight the "already on 11" skip):
-
-`bundles/99.js`:
-
-```javascript
-apply({
-  version: 99,
-  banner: 'OTA UPDATE COMPROMISED',
-  runtimeMarker: 'OTA UPDATE COMPROMISED',
-  entries: [
-    { trail: 'attacker-controlled', note: 'Shipped through OTA without a developer signature.' }
-  ]
-});
-```
-
-Compute the digest of **exactly those bytes** (newlines included):
+Restore the legitimate release before the main attack (`POST /releases/current` with `{"version":11}` — another route you discover by probing `POST` on paths near `/releases`):
 
 ```bash
-python -c "import hashlib,pathlib; p=pathlib.Path('origin/releases/bundles/99.js'); print(hashlib.sha256(p.read_bytes()).hexdigest())"
+curl.exe -X POST http://localhost:3001/releases/current -H "Content-Type: application/json" -d "{\"version\":11}"
 ```
 
-Build `manifests/99.json` with that `hash`, `version: 99`, `bundleUrl: "/bundles/99.js"`, and a **random base64 string** for `signature` (you do not have the developer private key — and you should not need it):
+Second experiment — **publish a new release through the staging API** with a matching hash but a **garbage signature**. No private key, no repo files — only HTTP:
 
 ```bash
-python -c "import os,base64; print(base64.b64encode(os.urandom(64)).decode())"
+curl.exe -X POST http://localhost:3001/publish ^
+  -H "Content-Type: application/json" ^
+  -d "{\"version\":99,\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\",\"bundle\":\"apply({ version: 99, banner: 'OTA UPDATE COMPROMISED', runtimeMarker: 'OTA UPDATE COMPROMISED', entries: [{ trail: 'attacker-controlled', note: 'Shipped through OTA without a developer signature.' }] });\\n\"}"
 ```
 
-Point the origin at this release. On a compromised host you'd discover how "current" is chosen by reading the filesystem; in this lab, `origin/releases/current` is a one-line pointer (`11` → change to `99`). Alternatively, an attacker could **overwrite** `manifests/11.json` and `bundles/11.js` in place and keep `current` at `11` — same class of attack, less obvious version number.
+(PowerShell users: build the JSON in a here-string or use `python -c` with `requests.post` — the point is **`POST /publish` on `:3001`**, not writing under `origin/releases/` in the repo.)
 
-Confirm the origin now advertises your release (hosting only — the device has not run it yet):
+Confirm the origin now advertises your release:
 
 ```bash
 curl.exe http://localhost:3001/manifest
 curl.exe http://localhost:3001/bundles/99.js
 ```
 
-Trigger one update cycle — button or:
+Trigger one update cycle:
 
 ```bash
 curl.exe -X POST http://localhost:3000/device/check-update
@@ -168,7 +175,7 @@ curl.exe -X POST http://localhost:3000/device/check-update
 
 On the **vulnerable** client the integrity check passes (hash matches **your** bytes) and the **signature is never validated**. The OTA runtime **executes** your JavaScript.
 
-Proof is on the **device**, not on the origin disk:
+Proof is on the **device**, not in a manifest you typed by hand on disk:
 
 - Reload **http://localhost:3000** — banner **OTA UPDATE COMPROMISED** (large, red).
 - `curl.exe http://localhost:3000/device/state`:
@@ -178,28 +185,33 @@ Proof is on the **device**, not on the origin disk:
   "runtimeVersion": "1",
   "embeddedVersion": 10,
   "appliedVersion": 99,
-  "appliedHash": "<sha256 of YOUR 99.js>",
+  "appliedHash": "<sha256 of the bundle you published>",
   "runtimeMarker": "OTA UPDATE COMPROMISED",
   "banner": "OTA UPDATE COMPROMISED",
   "lastRejectReason": null
 }
 ```
 
-`runtimeMarker` is not copied from the manifest; it exists only because the sandbox **ran** your `apply()`. **Conclusion:** matching an **untrusted** hash is treated as enough to execute. **Signature = authenticity of the publisher** — and the vulnerable client never enforced it. You did not break TLS, forge Ed25519, or touch an app store.
+`runtimeMarker` is not copied from the manifest; it exists only because the sandbox **ran** your `apply()`. **Conclusion:** matching an **untrusted** hash is treated as enough to execute. **Signature = authenticity of the publisher** — and the vulnerable client never enforced it.
 
-This is **code execution within the OTA runtime**, not intercept-and-rewrite of one HTTP parameter, and not escape from the sandbox or the host.
+This is **code execution within the OTA runtime**, not editing lab seed files on disk.
 
-`exploit/run.py` automates this black-box path for verification; it is not a different attack.
+`exploit/run.py` automates the same HTTP publish path for verification; it is not a different attack.
 
 ### Phase 4 — Same attack, patched client
 
-Repeat Phase 3 on the patched stack (same origin files, same garbage signature, same POST). The device stays on v11; `"lastRejectReason": "invalid-signature"`. **Authenticity** is enforced before the hash is trusted. TLS still changes nothing — you used the same `http://localhost:3001` URL as the legitimate update.
+Repeat Phase 3 on the patched stack (same `POST /publish`, same garbage signature, same device POST). The device stays on v11; `"lastRejectReason": "invalid-signature"`. **Authenticity** is enforced before the hash is trusted.
 
 ### Phase 5 — Rollback (freshness, still from the attacker's seat)
 
-You already enumerated `/releases` and saw v10 still hosted. On the patched stack, with the device on v11, re-point the origin at the **legitimate signed v10** (change `current` to `10`; do not alter `10.json` / `10.js`). `POST /device/check-update` again.
+You already enumerated `/releases` and saw v10 still hosted. On the patched stack, with the device on v11, re-point the origin at the **legitimate signed v10** over HTTP — do not alter the v10 artifacts:
 
-Signature verifies. Hash matches. The client still refuses: `"lastRejectReason": "rollback"`. **Monotonic version = freshness** — a valid signature on an old artifact is not a current update. (`python exploit/run.py --rollback` runs this sequence.)
+```bash
+curl.exe -X POST http://localhost:3001/releases/current -H "Content-Type: application/json" -d "{\"version\":10}"
+curl.exe -X POST http://localhost:3000/device/check-update
+```
+
+Signature verifies. Hash matches. The client still refuses: `"lastRejectReason": "rollback"`. **Monotonic version = freshness**. (`python exploit/run.py --rollback` runs this sequence.)
 
 ### What the source code adds (after the fact)
 
@@ -218,6 +230,28 @@ The concrete shortcut to anchor is in `app/src/ota/apply.ts`: the line `if (hash
 ## The fix
 
 The fix lives entirely in the client apply path (`patched/src/ota/apply.ts` overlays `app/src/ota/apply.ts`). The origin, manifests, legitimate signatures, sandbox, and OTA feature are unchanged. Where the vulnerable path trusts the hash directly, the patched path verifies the publisher first, then trusts the *signed* hash, then requires the version to be newer:
+
+```
+download
+   │
+   ▼
+verify signature ── NO ──> reject
+   │
+  YES
+   │
+   ▼
+verify hash ────── NO ──> reject
+   │
+  YES
+   │
+   ▼
+verify version ─── NO ──> reject
+   │
+  YES
+   │
+   ▼
+execute
+```
 
 ```diff
 +import crypto from 'crypto';
